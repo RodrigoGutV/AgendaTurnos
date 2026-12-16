@@ -57,34 +57,44 @@ jobs:
         run: docker rm -f agendaturnos-test || true
 
   # DEPLOY: requiere test exitoso y un push en main. No despliega pull requests.
-  # El runner es temporal: este despliegue de desarrollo no publica un servicio externo.
+  # El runner es temporal: se simula desarrollo sin publicar un servicio externo.
   deploy:
     needs: test
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
-      - name: Obtener script de verificación
+      - name: Obtener Compose y script de verificación
         uses: actions/checkout@v4
       - name: Descargar la misma imagen validada
         uses: actions/download-artifact@v4
         with:
           name: imagen-agendaturnos
-      - name: Desplegar versión en desarrollo simulado
-        run: |
-          docker image load --input agendaturnos.tar.gz
-          docker run -d --name agendaturnos-dev -p 127.0.0.1:8080:80 "$IMAGE"
+      - name: Cargar imagen validada
+        run: docker image load --input agendaturnos.tar.gz
+      # IMAGE contiene la etiqueta SHA de esta ejecución, definida en env global.
+      - name: Validar configuración de Docker Compose
+        run: docker compose config
+      # No reconstruir ni descargar la imagen: usar el artefacto validado.
+      - name: Levantar desarrollo simulado con Docker Compose
+        run: docker compose up -d --no-build --pull never --wait --wait-timeout 60
+      - name: Comprobar estado del servicio
+        run: docker compose ps
+      # Validar tanto códigos HTTP como contenido esperado.
       - name: Verificar servicio desplegado
-        run: bash scripts/verificar.sh
+        run: |
+          bash scripts/verificar.sh http://localhost:8080
+          curl --fail --silent --show-error --include http://localhost:8080/verificacion.html
+      # Registrar el estado y los logs antes de eliminar los contenedores.
       - name: Registrar evidencia operativa
         if: always()
         run: |
-          docker ps -a --filter name=agendaturnos-dev
-          if docker container inspect agendaturnos-dev >/dev/null 2>&1; then
-            docker logs agendaturnos-dev 2>&1
-            docker stats --no-stream agendaturnos-dev || true
-          else
-            echo "No se creó el contenedor de desarrollo."
-          fi
+          docker compose ps -a
+          docker compose logs --no-color
+          docker compose stats --no-stream || true
+      # Limpiar incluso si hay una falla; comprobar que no queden contenedores.
       - name: Limpiar entorno temporal
         if: always()
-        run: docker rm -f agendaturnos-dev || true
+        run: |
+          docker compose down
+          docker compose ps -a
+          test -z "$(docker compose ps -a -q)"

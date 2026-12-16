@@ -1,0 +1,17 @@
+# Entorno local y de desarrollo simulado.
+name: agendaturnos
+services:
+  web:
+    # CI usa el SHA del commit; localmente se usa la etiqueta por defecto.
+    image: "${IMAGE:-agendaturnos:local}"
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "127.0.0.1:8080:80"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O - http://127.0.0.1/verificacion.html | grep -Fq AGENDA_TURNOS_OK"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
