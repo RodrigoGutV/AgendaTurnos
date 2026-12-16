@@ -1,0 +1,90 @@
+name: CI/CD AgendaTurnos
+
+# Validar cambios en cualquier rama y pull requests dirigidos a main.
+on:
+  push:
+  pull_request:
+    branches: [main]
+
+# Permisos mínimos; no se requiere publicar en un registro ni usar secretos.
+permissions:
+  contents: read
+
+env:
+  IMAGE: agendaturnos:${{ github.sha }}
+
+jobs:
+  # BUILD: construir y conservar la imagen identificada por el commit.
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Obtener código fuente
+        uses: actions/checkout@v4
+      - name: Construir imagen Docker
+        run: docker build --tag "$IMAGE" .
+      - name: Empaquetar imagen construida
+        run: docker image save "$IMAGE" | gzip > agendaturnos.tar.gz
+      - name: Guardar imagen para los siguientes jobs
+        uses: actions/upload-artifact@v4
+        with:
+          name: imagen-agendaturnos
+          path: agendaturnos.tar.gz
+          retention-days: 7
+
+  # TEST: solo se ejecuta si build termina correctamente.
+  test:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Obtener scripts de prueba
+        uses: actions/checkout@v4
+      - name: Descargar imagen del build
+        uses: actions/download-artifact@v4
+        with:
+          name: imagen-agendaturnos
+      - name: Cargar imagen y arrancar contenedor de prueba
+        run: |
+          docker image load --input agendaturnos.tar.gz
+          docker run -d --name agendaturnos-test -p 127.0.0.1:8080:80 "$IMAGE"
+      - name: Validar HTTP 200 y contenido esperado
+        run: bash scripts/verificar.sh
+      # Se conservan los logs en la ejecución incluso ante una prueba fallida.
+      - name: Registrar logs de prueba
+        if: always()
+        run: docker logs agendaturnos-test 2>&1 || true
+      - name: Eliminar contenedor de prueba
+        if: always()
+        run: docker rm -f agendaturnos-test || true
+
+  # DEPLOY: requiere test exitoso y un push en main. No despliega pull requests.
+  # El runner es temporal: este despliegue de desarrollo no publica un servicio externo.
+  deploy:
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Obtener script de verificación
+        uses: actions/checkout@v4
+      - name: Descargar la misma imagen validada
+        uses: actions/download-artifact@v4
+        with:
+          name: imagen-agendaturnos
+      - name: Desplegar versión en desarrollo simulado
+        run: |
+          docker image load --input agendaturnos.tar.gz
+          docker run -d --name agendaturnos-dev -p 127.0.0.1:8080:80 "$IMAGE"
+      - name: Verificar servicio desplegado
+        run: bash scripts/verificar.sh
+      - name: Registrar evidencia operativa
+        if: always()
+        run: |
+          docker ps -a --filter name=agendaturnos-dev
+          if docker container inspect agendaturnos-dev >/dev/null 2>&1; then
+            docker logs agendaturnos-dev 2>&1
+            docker stats --no-stream agendaturnos-dev || true
+          else
+            echo "No se creó el contenedor de desarrollo."
+          fi
+      - name: Limpiar entorno temporal
+        if: always()
+        run: docker rm -f agendaturnos-dev || true

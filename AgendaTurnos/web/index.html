@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AgendaTurnos RGV | Atención ambulatoria</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header><div class="container nav"><strong class="brand">AgendaTurnos</strong><nav aria-label="Navegación principal"><a href="#especialidades">Especialidades</a><a href="#solicitud">Solicitar hora</a><a href="verificacion.html">Verificación</a></nav></div></header>
+<main class="container">
+  <section class="hero">
+    <p class="eyebrow">Red de atención ambulatoria</p>
+    <h1>Tu próxima atención, en un solo lugar.</h1>
+    <p>Consulta especialidades y horarios de ejemplo. Este portal es una demostración académica y no realiza reservas reales.</p>
+    <a class="button" href="#especialidades">Consultar disponibilidad</a>
+    <div id="estado-servicio" class="status"><span class="dot"></span><strong>Estado general: demostración disponible</strong><small>Indicador estático; no representa monitoreo en tiempo real.</small></div>
+  </section>
+  <section id="especialidades">
+    <h2>Especialidades y horarios disponibles</h2>
+    <p class="muted">Disponibilidad simulada, no corresponde a citas reales.</p>
+    <div class="cards">
+      <article><h3>Medicina general</h3><p>Lunes y miércoles</p><div class="times"><span>09:00</span><span>10:30</span><span>12:00</span></div></article>
+      <article><h3>Pediatría</h3><p>Martes y jueves</p><div class="times"><span>09:30</span><span>11:00</span><span>15:00</span></div></article>
+      <article><h3>Traumatología</h3><p>Miércoles y viernes</p><div class="times"><span>10:00</span><span>14:00</span><span>16:00</span></div></article>
+    </div>
+  </section>
+  <section id="solicitud" class="form-panel">
+    <h2>Solicitud de hora médica</h2>
+    <p class="muted">Formulario ilustrativo, deshabilitado. No ingreses datos personales.</p>
+    <form aria-label="Formulario no funcional de solicitud de hora">
+      <fieldset disabled>
+        <div class="fields">
+          <label>Nombre de ejemplo<input type="text" placeholder="Paciente de demostración"></label>
+          <label>Especialidad<select><option>Selecciona una especialidad</option><option>Medicina general</option><option>Pediatría</option><option>Traumatología</option></select></label>
+          <label>Fecha<input type="date"></label>
+          <label>Horario<select><option>Selecciona un horario</option><option>09:00</option><option>10:30</option></select></label>
+        </div>
+        <button type="button" disabled>Solicitar hora (simulación)</button>
+      </fieldset>
+    </form>
+  </section>
+</main>
+<footer><div class="container">AgendaTurnos · Proyecto Semana 8 Devops_RGV · Sin reservas reales</div></footer>
+</body>
+</html>
